@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HO Code-Werkstatt</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="Entwurf einer kleinen App zum Erstellen von Geschenkcodes für das Rennspiel Highway Overdose. Man schreibt frei in ein Textfeld, was der Code geben soll, die App zeigt live, was sie verstanden hat, und erstellt Vorschau-Codes zum Kopieren. Dunkles, kantiges Design mit kursiver Condensed-Schrift wie im Spiel.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Barlow+Condensed:ital,wght@0,600;1,700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0e14;--pane:#141923;--pane2:#1d2330;--line:#ffffff18;--ink:#eef1f4;--mute:#9aa3b2;--rd:#ff2438;--gold:#ffcc4a;--dia:#5ddfff;--ok:#7be08a;--race:italic 700 1em/1 'Barlow Condensed',Impact,sans-serif;--cond:600 1em/1.15 'Barlow Condensed',sans-serif;--cut:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 100%)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--dia);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 48px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(180deg,#151a25,var(--bg));border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px;padding-bottom:16px}
+.mark{font:var(--race);font-size:15px;letter-spacing:.02em;color:var(--mute)}
+.mark b{color:var(--rd)}
+h1{font:var(--race);font-size:40px;margin:4px 0 0;line-height:1}
+.who{font:var(--cond);font-size:15px;color:var(--mute);text-align:right}
+.who span{overflow-wrap:anywhere}.lo{background:none;border:0;color:var(--dia);padding:6px 0;min-height:32px;font:var(--cond);font-size:15px}
+</style>
+<header><div class="wrap">
+  <div><div class="mark">HIGHWAY <b>OVERDOSE</b></div><h1>Codes erstellen</h1></div>
+  <div class="who" id="who" hidden><span id="whomail"></span><br><button class="lo" id="logout">Abmelden</button></div>
+</div></header>
+
+<style>
+.ask{margin-top:20px;background:var(--pane);clip-path:var(--cut);padding:16px}
+.ask label{display:block;font:var(--cond);font-size:18px;margin-bottom:8px}
+textarea{width:100%;min-height:132px;resize:vertical;background:#0b0e14;border:1px solid var(--line);border-radius:0;padding:12px;font-size:17px;line-height:1.4}
+textarea:focus{border-color:var(--dia);outline:none}
+.hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+</style>
+<style>
+.login{margin-top:24px;background:var(--pane);clip-path:var(--cut);padding:18px;display:grid;gap:10px}
+.login h2{font:var(--race);font-size:26px;margin:0}
+.login p{margin:0;color:var(--mute);font-size:15px}
+.login input{width:100%;min-height:48px;background:#0b0e14;border:1px solid var(--line);padding:0 12px;font-size:17px}
+.login input:focus{border-color:var(--dia);outline:none}
+.err{color:#ff8fa0;font-size:15px;min-height:1.2em;margin:0}
+</style>
+<div class="wrap">
+<form class="login" id="login" hidden>
+  <h2>Anmelden</h2>
+  <p>Mit deinem Highway-Overdose-Konto. Nur freigeschaltete E-Mail-Adressen können Codes erstellen.</p>
+  <input id="em" type="email" autocomplete="username" placeholder="E-Mail" required>
+  <input id="pw" type="password" autocomplete="current-password" placeholder="Passwort" required>
+  <p class="err" id="lerr"></p>
+  <button class="go" id="lgo" style="margin-top:0">Anmelden</button>
+</form>
+<p class="err" id="blocked" hidden></p>
+<div id="app" hidden>
+<section class="ask">
+  <label for="wish">Was soll der Code geben?</label>
+  <textarea id="wish" placeholder="z. B. 100.000 Credits und der Aventador, 7 Tage gültig, Notiz: TikTok Weihnachten"></textarea>
+  <p class="hint">Schreib einfach normal: Credits, Diamanten, ein Auto (echter oder Spielname), alle Autos, alle Optik, Premium-Pass, wie lange gültig, für wie viele Leute, nur für eine Fahrer-ID, eine Notiz.</p>
+</section>
+
+<style>
+.got{margin-top:14px}
+.got h2,.out h2{font:var(--race);font-size:24px;margin:22px 0 10px}
+.rows{display:grid;gap:6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(100deg,#232a36,#12161e);padding:12px 14px;clip-path:var(--cut)}
+.row span{color:var(--mute);font-size:14px}
+.row b{font:var(--race);font-size:21px;text-align:right}
+.row.c b{color:var(--gold)}.row.x span,.row.x b{color:var(--mute);font-size:15px}.row.d b{color:var(--dia)}.row.v b{color:#fff}
+.empty{color:var(--mute);background:var(--pane);padding:14px;clip-path:var(--cut)}
+.warn{background:#2a1418;border-left:3px solid var(--rd);padding:12px 14px;margin-top:6px}
+.warn p{margin:0 0 8px}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick button{background:var(--pane2);border:1px solid var(--line);padding:8px 10px;min-height:44px;font:var(--cond);font-size:16px}
+.pick button small{display:block;color:var(--mute);font:500 12px Barlow,sans-serif}
+.note{color:var(--mute);font-size:14px;margin-top:8px}
+</style>
+<section class="got" aria-live="polite">
+  <h2>So verstanden</h2>
+  <div id="got"></div>
+</section>
+
+<style>
+.go{margin-top:18px;width:100%;min-height:58px;border:0;background:var(--rd);color:#fff;font:var(--race);font-size:24px;clip-path:var(--cut);transition:filter .15s,transform .1s}
+.go:active{transform:scale(.98)}
+.go:disabled{background:#3a2a2e;color:#8b7a7e;cursor:not-allowed}
+.demo{margin-top:10px;font-size:14px;color:var(--gold)}
+</style>
+<button class="go" id="go" disabled>Code erstellen</button>
+<p class="err" id="cerr"></p>
+
+<style>
+.out ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.code{background:var(--pane);clip-path:var(--cut);padding:14px}
+.code .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.code tt{font:var(--race);font-size:clamp(18px,5.4vw,26px);letter-spacing:.04em;white-space:nowrap}
+.code .cp{margin-right:6px}
+.code .tag{font:var(--cond);font-size:13px;background:#3b3112;color:var(--gold);padding:3px 7px;white-space:nowrap}
+.code .what{color:var(--mute);font-size:14px;margin-top:6px}
+.cp{background:var(--pane2);border:1px solid var(--line);min-height:44px;padding:0 14px;font:var(--cond);font-size:16px;white-space:nowrap}
+.bar{display:flex;gap:8px;margin-top:10px}
+.bar .cp{flex:1}
+</style>
+<section class="out" id="outbox" hidden>
+  <h2 id="outh">Erstellt</h2>
+  <ul id="out"></ul>
+  <div class="bar"><button class="cp" id="again">Neuer Wunsch</button></div>
+</section>
+</div>
+</div>
+
+<script>
+{
+const CARS=[["golf","Westwerk Urban","VW Golf 8"],["mx5","Takumi Kaze","Mazda MX-5 NA"],["m3","Kronwerk K3 Evolution","BMW M3 G80 Competition"],["rs6","Vortex R6 Storm","Audi RS 6 Avant C8"],["gt3rs","Weissler 9R Track","Porsche 911 GT3 RS 992"],["e60","Kronwerk K5 V10","BMW M5 E60"],["urus","Torvelli Toro","Lamborghini Urus"],["gt63","Falkenstein Spectre GT","Mercedes-AMG GT 63 4-Türer"],["gtr","Kaizen Shogun","Nissan GT-R R35"],["hellcat","Outlaw Demon V8","Dodge Challenger SRT Hellcat"],["aventador","Torvelli Diavolo","Lamborghini Aventador"],["rs3","Vortex R3 Pulse","Audi RS3 8Y"],["m3e46csl","Kronwerk K3 Lightweight","BMW M3 E46 CSL"],["r34","Kaizen Ronin","Nissan Skyline GT-R R34"],["cls63","Falkenstein S8 Phantom","Mercedes CLS 63 AMG C218"],["m4f82","Kronwerk K4 Apex","BMW M4 F82 Competition"],["m5f90","Kronwerk K5 Apex","BMW M5 F90 Competition"],["r8","Vortex R10","Audi R8 V10"],["f812","Rossanti Furia V12","Ferrari 812 Superfast"],["multipla","Fiorelli Famiglia","Fiat Multipla"],["m3e30","Kronwerk K3 Heritage","BMW M3 E30"],["c63w204","Falkenstein C8 Inferno","Mercedes C 63 AMG W204"],["supra","Takumi Dragon","Toyota Supra MK4"],["g63","Falkenstein Titan V8","Mercedes-AMG G 63"],["panamera","Weissler Grand Tourer","Porsche Panamera Turbo S"],["c8","Redford Venom","Chevrolet Corvette C8"],["chiron","Beaumont Royale","Bugatti Chiron"],["jesko","Nordheim Ragnar","Koenigsegg Jesko"],["manta","Rheinwerk Cobra","Opel Manta B"],["evo2","Falkenstein 190 Legend","Mercedes 190 E 2.5-16 Evo II"],["quattro","Vortex Rally 84","Audi Sport quattro"],["m3gtr","Kronwerk K3 Track Edition","BMW M3 GTR E46"],["carreragt","Weissler Legacy V10","Porsche Carrera GT"],["gryaris","Takumi Raijin GR4","Toyota GR Yaris"],["s15","Kaizen Hayate S15","Nissan Silvia S15"],["m1e26","Kronwerk K1 Legende","BMW M1 E26"],["m2g87","Kronwerk K2 Furor","BMW M2 G87 CS"],["rsq8","Vortex Q8 Titan","Audi RS Q8 performance"],["slsblack","Falkenstein Albatros Schwarzserie","Mercedes SLS AMG Black Series"],["f40","Rossanti Incendio","Ferrari F40"],["mcl750","Calder Sabre 750","McLaren 750S"],["sf90","Rossanti Fulmine","Ferrari SF90 Stradale"],["revuelto","Torvelli Tempesta","Lamborghini Revuelto"]];
+const BRAND={lambo:"lamborghini",benz:"mercedes",amg:"mercedes",vw:"vw",porsche:"porsche",bmw:"bmw",audi:"audi",ferrari:"ferrari",nissan:"nissan",toyota:"toyota",mercedes:"mercedes",lamborghini:"lamborghini",mclaren:"mclaren",bugatti:"bugatti",opel:"opel",fiat:"fiat"};
+const norm=(s)=>' '+s.toLowerCase().replace(/ß/g,'ss').replace(/[^a-z0-9äöü.,#]+/g,' ').replace(/\s+/g,' ').trim()+' ';
+const plain=(s)=>norm(s).replace(/[.,#]/g,' ').replace(/\s+/g,' ');
+// Suchbegriffe je Auto: lange Namen eindeutig, das erste Modellwort als Kurzform (kann mehrdeutig sein)
+const CAR=CARS.map(([id,fik,echt])=>{const w=echt.split(' '),brand=w[0].toLowerCase().replace('mercedes-amg','mercedes'),model=w.slice(1).join(' ');
+  const long=[fik,echt,model,fik.split(' ').slice(1).join(' ')].map(plain).filter((k)=>k.trim().length>3);
+  return {id,fik,echt,brand,long:[...new Set(long)],short:plain(w[1]||'').trim()};});
+const WORD={ein:1,eine:1,einen:1,einem:1,zwei:2,drei:3,vier:4,fünf:5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,zwanzig:20,fünfzig:50,hundert:100};
+function num(raw){let s=raw.trim().toLowerCase();if(WORD[s]!=null)return WORD[s];
+  let m=s.match(/^([\d.,]+)\s*(k|tsd|tausend|mio|million|millionen)?$/);if(!m)return null;
+  let n=m[1];if(/^\d{1,3}(\.\d{3})+$/.test(n))n=n.replace(/\./g,'');n=parseFloat(n.replace(',','.'));if(isNaN(n))return null;
+  const f={k:1e3,tsd:1e3,tausend:1e3,mio:1e6,million:1e6,millionen:1e6}[m[2]]||1;return Math.round(n*f);}
+const NUM="((?:\\d{1,3}(?:\\.\\d{3})+|\\d+(?:[.,]\\d+)?)\\s*(?:k|tsd|tausend|mio|millionen|million)?|ein|eine|einen|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|zwanzig|fünfzig|hundert)";
+const fmt=(n)=>n.toLocaleString('de-DE');
+const day=(d)=>d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+const STOP=new Set(['gt','v8','v10','v12','s','b','na','competition','performance','turbo','black','series','edition','avant','type','evo','ii','legend','4','türer','4 türer','190','e','2.5','16','84','storm','track','apex','pulse','titan','phantom','legacy','royale','venom']);
+const GRAMS=(()=>{const m=new Map(),add=(k,id)=>{k=k.trim();if(k.length<2||STOP.has(k))return;if(!m.has(k))m.set(k,new Set());m.get(k).add(id);};
+  for(const c of CAR){for(const name of [c.echt.split(' ').slice(1).join(' '),c.fik]){const w=plain(name).trim().split(' ');for(let i=0;i<w.length;i++)for(let j=i+1;j<=w.length;j++)add(w.slice(i,j).join(' '),c.id);}
+    add(plain(c.echt),c.id);add(plain(c.fik),c.id);}
+  for(const [b,real] of Object.entries(BRAND))for(const c of CAR)if(c.brand===real)add(b,c.id);
+  return [...m].map(([k,v])=>[k,[...v]]).sort((a,b)=>b[0].length-a[0].length);})();
+const COS='banner:asphalt banner:leitplanke banner:mittelstreifen banner:nachtfahrt banner:blaulicht banner:rettungsgasse banner:multiplikator banner:tunnelblick banner:carbonred banner:duellant banner:phantom banner:eventjaeger banner:overdose banner:rotelinie banner:champion banner:midnight banner:silberpfeil banner:skyline banner:foerderturm banner:kokerei banner:apex frame:schlicht frame:silberrand frame:chrom frame:warnblinker frame:sirene frame:racingred frame:doppelstreifen frame:gischt frame:platin frame:krone frame:codeblack frame:grubenlampe frame:ruhrnights frame:hochofen frame:goldzeche frame:stahl frame:meistergold'.split(' ');
+const GIFTS=[[/midnight/,'banner:midnight','Banner „Midnight“'],[/silberpfeil/,'banner:silberpfeil','Banner „Silberpfeil“'],[/code ?black/,'frame:codeblack','Rahmen „Code Black“']];
+let chosen={}; // Auflösung mehrdeutiger Autos: Suchwort -> id
+
+function parse(text){
+  const t=norm(text),p=plain(text),r={cars:[],ask:[],unknown:[]};
+  let m;
+  if((m=t.match(new RegExp(NUM+"\\s*(?:credits?|cr|münzen|coins|kohle|geld)\\b"))))r.coins=num(m[1]);
+  if((m=t.match(new RegExp(NUM+"\\s*(?:diamanten|diamant|dias?)\\b"))))r.dia=num(m[1]);
+  if((m=t.match(new RegExp(NUM+"\\s*(?:codes|stück|stk)\\b")))&&num(m[1])>1)r.many=true;
+  if((m=t.match(new RegExp("(?:für|an)\\s+"+NUM+"\\s*(?:leute|spieler|personen|fahrer|mann)\\b"))))r.max=num(m[1]);
+  if((m=t.match(/(?:fahrer|id|fahrer-id)\s*#?\s*(\d{8})\b/))||(m=t.match(/#(\d{8})\b/)))r.driver=m[1];
+  if(/mehrfach|mehrmals|beliebig oft/.test(t))r.repeat=true;
+  if(/premium|battle ?pass|battlepass|\bpass\b/.test(t))r.pass=true;
+  if(/alle (autos|fahrzeuge|wagen|karren)/.test(t))r.allCars=true;
+  if(/alle (optik|cosmetics|kosmetik|designs|banner|rahmen|skins)/.test(t))r.allCos=true;
+  r.items=r.allCos?COS:GIFTS.filter(([re])=>re.test(t)).map(([,k])=>k);
+  // Gültigkeit
+  const now=new Date();
+  if((m=t.match(new RegExp(NUM+"\\s*(tage?n?|wochen?|monate?n?|stunden?)\\b")))){const n=num(m[1]),u=m[2][0];const d=new Date(now);
+    if(u==='t')d.setDate(d.getDate()+n);else if(u==='w')d.setDate(d.getDate()+7*n);else if(u==='m')d.setMonth(d.getMonth()+n);else d.setHours(d.getHours()+n);r.until=d;r.untilTxt=m[1].trim()+' '+m[2][0].toUpperCase()+m[2].slice(1);}
+  else if((m=t.match(/bis (?:zum |zu )?(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?/))){let y=m[3]?+m[3]:now.getFullYear();if(y<100)y+=2000;const d=new Date(y,+m[2]-1,+m[1],23,59);if(!m[3]&&d<now)d.setFullYear(y+1);r.until=d;}
+  else if(/bis morgen/.test(t)){const d=new Date(now);d.setDate(d.getDate()+1);d.setHours(23,59);r.until=d;}
+  else if(/bis silvester|bis neujahr/.test(t)){r.until=new Date(now.getFullYear(),11,31,23,59);}
+  // eigener Code, Notiz
+  if((m=text.match(/(?:code|heißen|heissen|lautet)\s*(?:soll\s*)?(?:heißen|heissen|lauten)?\s*[:=]?\s*["„“']?([A-Za-z0-9-]{4,24})["“”']?\s*(?:heißen|heissen|lauten)?/i))&&/[A-Z]/.test(m[1])&&/\d|[A-Z]{4}/.test(m[1])&&m[1]===m[1].toUpperCase())r.own=m[1].toUpperCase();
+  if((m=text.match(/notiz\s*[:\-]?\s*(.+?)(?:[,;]|$)/i))||(m=text.match(/["„“]([^"“”]{2,60})["“”]/)))r.note=m[1].trim();
+  // Autos: alle Wortgruppen aus echtem und Spielnamen; eindeutige zählen sofort, mehrdeutige werden nachgefragt
+  if(!r.allCars){const hit=new Set(),used=[],hits=[];
+    for(const [k,ids] of GRAMS){let i=p.indexOf(' '+k+' ');while(i>=0){const a=i+1,b=a+k.length;if(!used.some(([x,y])=>a<y&&b>x)){used.push([a,b]);hits.push([k,ids]);}i=p.indexOf(' '+k+' ',i+1);}}
+    for(const [k,ids] of hits)if(ids.length===1)hit.add(ids[0]);
+    const amb=hits.filter(([k,ids])=>ids.length>1&&!ids.some((id)=>hit.has(id)));
+    for(const [k,ids] of amb){if(amb.some(([k2,i2])=>k2!==k&&i2.length<ids.length&&i2.every((x)=>ids.includes(x))))continue;   // „BMW M3“: nur nach M3 fragen
+      if(chosen[k]){hit.add(chosen[k]);continue;}
+      const list=CAR.filter((c)=>ids.includes(c.id));r.ask.push({word:BRAND[k]?k[0].toUpperCase()+k.slice(1):k.toUpperCase(),key:k,list});}
+    r.cars=CAR.filter((c)=>hit.has(c.id));}
+  r.reward=!!(r.coins||r.dia||r.cars.length||r.allCars||r.items.length||r.pass);
+  return r;}
+
+const $=(i)=>document.getElementById(i);
+const esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cur=null;
+function what(r){const a=[];if(r.coins)a.push(fmt(r.coins)+' Credits');if(r.dia)a.push(fmt(r.dia)+' Diamanten');if(r.allCars)a.push('alle Autos');else r.cars.forEach((c)=>a.push(c.fik+' ('+c.echt+')'));if(r.allCos)a.push('alle Banner und Rahmen');else GIFTS.forEach(([,k,n])=>{if(r.items.includes(k))a.push(n);});if(r.pass)a.push('Premium-Pass dieser Saison');return a;}
+function draw(){const r=cur=parse($('wish').value),rows=[];
+  if(r.coins)rows.push(['c','Credits',fmt(r.coins)]);
+  if(r.dia)rows.push(['d','Diamanten',fmt(r.dia)]);
+  if(r.allCars)rows.push(['v','Fahrzeuge','Alle Autos']);
+  r.cars.forEach((c)=>rows.push(['v',c.echt,c.fik]));
+  if(r.allCos)rows.push(['v','Optik','Alle Banner und Rahmen']);else GIFTS.forEach(([,k,n])=>{if(r.items.includes(k))rows.push(['v','Optik',n]);});
+  if(r.pass)rows.push(['v','Battle Pass','Premium']);
+  const meta=[];
+  if(r.reward){
+    meta.push(['','Einlösbar',r.max?('von '+fmt(r.max)+' Spielern'+(r.repeat?', mehrfach':', je einmal')):(r.repeat?'mehrfach von derselben Person':'weltweit genau einmal')]);
+    meta.push(['','Gültig',r.until?'bis '+day(r.until)+(r.untilTxt?' ('+r.untilTxt+')':''):'unbegrenzt']);
+    if(r.driver)meta.push(['','Nur für Fahrer','#'+r.driver]);
+    if(r.own)meta.push(['','Eigener Code',r.own]);
+    if(r.note)meta.push(['','Notiz',r.note]);}
+  let h='';
+  if(!$('wish').value.trim())h='<div class="empty">Noch nichts geschrieben.</div>';
+  else if(!r.reward&&!r.ask.length)h='<div class="empty">Keine Belohnung erkannt. Schreib z. B. „5.000 Credits“, „500 Diamanten“, ein Auto wie „Aventador“ oder „Premium-Pass“.</div>';
+  else h='<div class="rows">'+rows.concat(meta).map(([k,a,b])=>`<div class="row ${k}"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')+'</div>';
+  h+=r.ask.map((q,i)=>`<div class="warn"><p>„${esc(q.word)}“ passt auf mehrere Autos. Welches meinst du?</p><div class="pick">${q.list.map((c)=>`<button data-w="${esc(q.key||q.word.toLowerCase())}" data-id="${c.id}">${esc(c.echt)}<small>${esc(c.fik)}</small></button>`).join('')}</div></div>`).join('');
+  if(r.many)h+='<p class="note">Es wird immer genau ein Code erstellt. Für viele Leute: „für 500 Leute“ schreiben, dann können 500 Spieler denselben Code nutzen.</p>';
+  $('got').innerHTML=h;
+  $('go').disabled=!r.reward||r.ask.length>0;
+  $('go').textContent='Code erstellen';}
+const SB='https://wzxwssutpvlzlkohkypy.supabase.co',KEY='sb_publishable_5T8P3V4ggpwTPR30UnQQqQ_Cacz3imq',SK='ho.codes.auth';
+let ses=null;try{ses=JSON.parse(localStorage.getItem(SK)||'null');}catch{}
+const keep=(d)=>{ses=d?{a:d.access_token,r:d.refresh_token,x:Date.now()+(+d.expires_in||3600)*1000,m:(d.user&&d.user.email)||ses&&ses.m||''}:null;try{d?localStorage.setItem(SK,JSON.stringify(ses)):localStorage.removeItem(SK);}catch{}};
+async function auth(body,grant){const res=await fetch(SB+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(new Error(d.error_description||d.msg||'Anmeldung fehlgeschlagen'),{status:res.status});keep(d);}
+async function token(){if(!ses)return null;if(Date.now()>ses.x-60000){try{await auth({refresh_token:ses.r},'refresh_token');}catch{keep(null);return null;}}return ses.a;}
+async function rpc(fn,args){const t=await token();if(!t){show();throw new Error('Bitte neu anmelden.');}
+  const res=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+  if(res.status===404)throw new Error('Der Server ist noch nicht eingerichtet (SQL-Datei ausführen).');if(res.status===401){keep(null);show();throw new Error('Bitte neu anmelden.');}
+  if(!res.ok)throw new Error('Serverfehler ('+res.status+').');return res.json();}
+const ERRS={nicht_freigeschaltet:'Diese E-Mail ist nicht freigeschaltet.',credits:'Credits: höchstens 10.000.000.',diamanten:'Diamanten: höchstens 1.000.000.',einloesungen:'Ungültige Anzahl Einlösungen.',fahrer:'Fahrer-ID muss 8 Ziffern haben.',ablauf:'Das Ablaufdatum liegt in der Vergangenheit.',notiz:'Notiz zu lang (max. 200 Zeichen).',fahrzeug:'Unbekanntes Fahrzeug.',optik:'Unbekanntes Optik-Teil.',keine_saison:'Gerade läuft keine Pass-Saison.',keine_belohnung:'Keine Belohnung angegeben.',eigener_code_laenge:'Eigener Code: 12 bis 32 Buchstaben/Ziffern.',eigener_code_fahrer:'Ein eigener Code geht nur zusammen mit einer Fahrer-ID, sonst könnte ihn jeder erraten.',code_vergeben:'Diesen Code gibt es schon.',kein_code:'Kein freier Code gefunden, bitte nochmal.'};
+async function make(){const r=cur;if(!r||!r.reward)return;const btn=$('go');btn.disabled=true;btn.textContent='Wird erstellt …';$('cerr').textContent='';
+  try{const d=await rpc('autobahn_code_create',{p_coins:r.coins||0,p_diamonds:r.dia||0,p_cars:r.cars.map((c)=>c.id),p_all_cars:!!r.allCars,p_items:r.items,p_pass:!!r.pass,p_max:r.max||1,p_repeat:!!r.repeat,p_driver:r.driver||null,p_expires:r.until?r.until.toISOString():null,p_note:r.note||null,p_code:r.own||null});
+    if(!d||!d.ok)throw new Error(ERRS[d&&d.err]||'Hat nicht geklappt.');
+    const w=what(r).join(' · ')+(d.pass?' ('+d.pass+')':'');
+    $('out').insertAdjacentHTML('afterbegin',`<li class="code"><div class="top"><tt>${esc(d.code)}</tt><button class="cp" data-c="${esc(d.code)}">Kopieren</button></div><div class="what">${esc(w)}${r.until?' · bis '+day(r.until):''}${r.max>1?' · '+fmt(r.max)+' Einlösungen':''}${r.note?' · '+esc(r.note):''}</div></li>`);
+    $('outh').textContent='Erstellt';$('outbox').hidden=false;$('outbox').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){$('cerr').textContent=e.message;}
+  draw();}
+async function show(){const logged=!!ses;$('login').hidden=logged;$('who').hidden=!logged;$('app').hidden=true;$('blocked').hidden=true;
+  if(!logged)return;$('whomail').textContent=ses.m;
+  try{const ok=await rpc('autobahn_code_maker_ok');if(ok===true){$('app').hidden=false;draw();}else{$('blocked').hidden=false;$('blocked').textContent='Die E-Mail '+ses.m+' ist nicht freigeschaltet. Frag Mert.';}}
+  catch(e){$('blocked').hidden=false;$('blocked').textContent=e.message;}}
+$('login').addEventListener('submit',async(e)=>{e.preventDefault();$('lerr').textContent='';$('lgo').disabled=true;
+  try{await auth({email:$('em').value.trim(),password:$('pw').value},'password');$('pw').value='';show();}
+  catch(err){$('lerr').textContent=err.status===400?'E-Mail oder Passwort falsch (oder E-Mail noch nicht bestätigt).':err.message;}
+  $('lgo').disabled=false;});
+$('logout').addEventListener('click',()=>{keep(null);$('out').innerHTML='';$('outbox').hidden=true;show();});
+async function copy(btn,txt){try{await navigator.clipboard.writeText(txt);btn.textContent='Kopiert';}catch{btn.textContent='Markieren und kopieren';}setTimeout(()=>{btn.textContent='Kopieren';},1600);}
+$('wish').addEventListener('input',()=>{chosen={};draw();});
+$('got').addEventListener('click',(e)=>{const b=e.target.closest('[data-id]');if(!b)return;chosen[b.dataset.w]=b.dataset.id;draw();});
+$('go').addEventListener('click',make);
+$('out').addEventListener('click',(e)=>{const b=e.target.closest('[data-c]');if(b)copy(b,b.dataset.c);});
+$('again').addEventListener('click',()=>{$('wish').value='';chosen={};draw();$('wish').focus();scrollTo(0,0);});
+show();
+}
+</script>
+</body>
+</html>
