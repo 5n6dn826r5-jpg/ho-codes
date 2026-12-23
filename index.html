@@ -123,6 +123,7 @@ const BRAND={lambo:"lamborghini",benz:"mercedes",amg:"mercedes",vw:"vw",porsche:
 const norm=(s)=>' '+s.toLowerCase().replace(/ß/g,'ss').replace(/[^a-z0-9äöü.,#]+/g,' ').replace(/\s+/g,' ').trim()+' ';
 const plain=(s)=>norm(s).replace(/[.,#]/g,' ').replace(/\s+/g,' ');
 // Suchbegriffe je Auto: lange Namen eindeutig, das erste Modellwort als Kurzform (kann mehrdeutig sein)
+const OD={id:'jesko_od',fik:'Nordheim Ragnar OVERDOSE Edition',echt:'Koenigsegg Jesko, Trophäe'};
 const CAR=CARS.map(([id,fik,echt])=>{const w=echt.split(' '),brand=w[0].toLowerCase().replace('mercedes-amg','mercedes'),model=w.slice(1).join(' ');
   const long=[fik,echt,model,fik.split(' ').slice(1).join(' ')].map(plain).filter((k)=>k.trim().length>3);
   return {id,fik,echt,brand,long:[...new Set(long)],short:plain(w[1]||'').trim()};});
@@ -175,7 +176,9 @@ function parse(text){
     for(const [k,ids] of amb){if(amb.some(([k2,i2])=>k2!==k&&i2.length<ids.length&&i2.every((x)=>ids.includes(x))))continue;   // „BMW M3“: nur nach M3 fragen
       if(chosen[k]){hit.add(chosen[k]);continue;}
       const list=CAR.filter((c)=>ids.includes(c.id));r.ask.push({word:BRAND[k]?k[0].toUpperCase()+k.slice(1):k.toUpperCase(),key:k,list});}
-    r.cars=CAR.filter((c)=>hit.has(c.id));}
+    // Ragnar OVERDOSE Edition (Rivalen-Trophäe): „Ragnar/Jesko“ zusammen mit „Overdose“ oder „OD“; „Highway Overdose“ zählt nicht
+    if(hit.has('jesko')&&/ (overdose|od) /.test(p.replace(/ highway overdose /g,' ')))hit.delete('jesko'),hit.add('jesko_od');
+    r.cars=CAR.filter((c)=>hit.has(c.id)).concat(hit.has('jesko_od')?[OD]:[]);}
   r.reward=!!(r.coins||r.dia||r.cars.length||r.allCars||r.items.length||r.pass);
   return r;}
 
